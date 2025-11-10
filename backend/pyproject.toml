@@ -1,0 +1,47 @@
+[project]
+name = "documind-backend"
+version = "0.1.0"
+description = "DocuMind API: PDF ingestion, retrieval-augmented Q&A and summaries with verified citations."
+requires-python = ">=3.12"
+license = "MIT"
+dependencies = [
+    "fastapi>=0.120",
+    "uvicorn[standard]>=0.38",
+    "pydantic>=2.12",
+    "pydantic-settings>=2.11",
+    "python-multipart>=0.0.20",
+    "sqlalchemy>=2.0.44",
+    "alembic>=1.17",
+    "psycopg[binary]>=3.2",
+    "pgvector>=0.4",
+    "pypdf>=6.1",
+    "google-genai>=1.50",
+    "httpx>=0.28",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.4",
+    "ruff>=0.14",
+    "reportlab>=4.4",
+]
+
+[tool.uv]
+package = false
+# Resolve dependencies as they were available when the project was set up.
+exclude-newer = "2025-12-01T00:00:00Z"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+ignore = ["UP047"]
+
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = ["fastapi.Depends", "fastapi.File"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
