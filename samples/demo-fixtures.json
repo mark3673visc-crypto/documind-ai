@@ -1,0 +1,81 @@
+{
+  "sample_file": "sample-employment-agreement.pdf",
+  "display_name": "Sample - Employment Agreement (synthetic).pdf",
+  "unsupported_message": "Demo mode only answers the prepared sample questions about the bundled synthetic contract, so this question isn't covered. Try one of the suggested questions, or run DocuMind in Live or Local mode to ask anything.",
+  "summaries": {
+    "short": "This is a **synthetic employment agreement** between Northwind Lattice Labs, Inc. and Jordan Avery for a full-time Senior Data Analyst role starting 1 April 2025, with a three-month probation period.\n\n- **Pay:** $120,000 annual base salary plus a performance bonus of up to 10%.\n- **Time off:** 20 days of paid annual leave (up to five days carry over) and 10 days of sick leave.\n- **Flexibility:** remote work up to three days per week.\n- **Termination:** 30 days' written notice after probation, seven days during probation.\n- **Restrictions:** two-year confidentiality and a 12-month non-solicitation clause.",
+    "detailed": "## Parties and role\nNorthwind Lattice Labs, Inc. (a fictional software company) employs Jordan Avery as a full-time **Senior Data Analyst** reporting to the Director of Analytics. Duties include quarterly business reports, analytics dashboards and mentoring junior analysts (page 1).\n\n## Start date and probation\nEmployment begins on **1 April 2025**. The first **three months** are probation with at least monthly reviews; probation can be extended once by up to one month with written notice (page 1).\n\n## Compensation\n- Annual base salary of **$120,000**, paid semi-monthly.\n- Annual performance bonus of **up to 10%** of base salary, paid by 31 March of the following year.\n- Salary reviewed every twelve months (page 2).\n\n## Working hours and location\n40 hours per week, Monday to Friday. Remote work is allowed **up to three days per week**, with at least two office days. A laptop and up to $50/month for home internet are provided (page 2).\n\n## Leave and benefits\n- **20 days** of paid annual leave; up to five unused days carry over and must be used by 30 June.\n- **10 days** of paid sick leave.\n- Group health insurance with 80% of the employee-only premium paid; $1,500 yearly development budget (page 3).\n\n## Termination\n- **30 days'** written notice by either party after probation; **seven days** during probation.\n- Immediate termination for cause; the Company may pay salary in lieu of notice.\n- Final pay within ten business days; all Company property must be returned (page 4).\n\n## Post-employment obligations and other terms\nConfidentiality continues for **two years** after employment, and a **12-month** non-solicitation clause applies. The agreement is governed by the laws of the fictional State of Westmarch, with mediation before court proceedings (page 5)."
+  },
+  "qa": [
+    {
+      "question": "What is the termination notice period?",
+      "patterns": [["notice"], ["terminat"], ["resign"], ["quit"]],
+      "answer": "After the probation period, **either party must give 30 days of written notice** to terminate the agreement. During the probation period, the notice period is shorter: **seven days of written notice**.\n\nThe Company may also terminate immediately for cause (for example serious misconduct or fraud), and it can choose to pay salary instead of having the employee work the notice period.",
+      "citations": [
+        {"page": 4, "excerpt": "8.1 After the probation period, either party may terminate this Agreement by giving 30 days of written notice to the other party."},
+        {"page": 4, "excerpt": "8.2 During the probation period, either party may terminate this Agreement by giving seven days of written notice."}
+      ]
+    },
+    {
+      "question": "How long is the probation period?",
+      "patterns": [["probation"]],
+      "answer": "The probation period is **the first three months** of employment, with performance reviews at least once a month. It can be extended **once by up to one additional month** if the Company notifies the employee in writing before probation ends.",
+      "citations": [
+        {"page": 1, "excerpt": "2.2 The first three months of employment are a probation period."},
+        {"page": 1, "excerpt": "2.3 The probation period may be extended once by up to one additional month"}
+      ]
+    },
+    {
+      "question": "What is the annual salary and bonus?",
+      "patterns": [["salary"], ["pay"], ["bonus"], ["compensation"], ["paid", "how much"]],
+      "answer": "The employee receives an **annual base salary of $120,000**, paid in equal semi-monthly installments. They are also eligible for an **annual performance bonus of up to 10%** of base salary, depending on individual and company performance.",
+      "citations": [
+        {"page": 2, "excerpt": "3.1 The Company will pay the Employee an annual base salary of $120,000"},
+        {"page": 2, "excerpt": "3.2 The Employee is eligible for an annual performance bonus of up to 10% of the base salary."}
+      ]
+    },
+    {
+      "question": "How many days of annual leave does the employee get?",
+      "patterns": [["annual leave"], ["vacation"], ["holiday"], ["leave", "days"], ["pto"]],
+      "answer": "The employee gets **20 days of paid annual leave** per calendar year, in addition to public holidays. **Up to five unused days** can be carried over, but they must be used by 30 June of the following year.",
+      "citations": [
+        {"page": 3, "excerpt": "5.1 The Employee is entitled to 20 days of paid annual leave per calendar year"},
+        {"page": 3, "excerpt": "5.2 Up to five unused leave days may be carried over to the next calendar year."}
+      ]
+    },
+    {
+      "question": "Can the employee work remotely?",
+      "patterns": [["remote"], ["from home"], ["office"], ["hybrid"]],
+      "answer": "Yes. The employee may work **remotely up to three days per week** and must attend the Port Ellis office **at least two days per week**, unless the Director of Analytics approves otherwise in writing.",
+      "citations": [
+        {"page": 2, "excerpt": "4.2 The Employee may work remotely up to three days per week."}
+      ]
+    },
+    {
+      "question": "How long does the confidentiality obligation last?",
+      "patterns": [["confidential"], ["secret"], ["nda"]],
+      "answer": "The confidentiality obligation applies **during employment and for two years after employment ends**.",
+      "citations": [
+        {"page": 5, "excerpt": "9.1 The Employee must keep the Company's confidential information secret during employment and for two years after employment ends."}
+      ]
+    },
+    {
+      "question": "Is there a non-solicitation clause?",
+      "patterns": [["solicit"], ["poach"], ["non-compete"], ["noncompete"]],
+      "answer": "Yes. For **12 months after employment ends**, the employee may not solicit any Company employee or client they worked with during their last year of employment. The agreement does not contain a separate non-compete clause.",
+      "citations": [
+        {"page": 5, "excerpt": "10.1 For 12 months after employment ends, the Employee will not solicit any Company employee or client"}
+      ]
+    },
+    {
+      "question": "What benefits are included?",
+      "patterns": [["benefit"], ["insurance"], ["health"], ["training"], ["development"]],
+      "answer": "The agreement includes:\n\n- **Group health insurance**, with the Company paying 80% of the employee-only premium.\n- A **$1,500 professional development budget** per calendar year.\n- **10 days of paid sick leave** per year.",
+      "citations": [
+        {"page": 3, "excerpt": "7.1 The Employee may enroll in the Company's group health insurance plan from the Start Date."},
+        {"page": 3, "excerpt": "7.2 The Company provides a professional development budget of $1,500 per calendar year"},
+        {"page": 3, "excerpt": "6.1 The Employee is entitled to 10 days of paid sick leave per calendar year."}
+      ]
+    }
+  ]
+}
