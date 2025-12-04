@@ -67,10 +67,25 @@ jobs:
         working-directory: backend
         run: |
           pip install -r requirements.lock
-          APP_MODE=demo uvicorn app.main:app --port 8000 &
-      - name: Playwright smoke test
+          APP_MODE=demo nohup uvicorn app.main:app --port 8000 > ../backend.log 2>&1 &
+          curl --silent --retry 30 --retry-delay 1 --retry-all-errors http://localhost:8000/api/health
+      - name: Build frontend
         working-directory: frontend
         run: |
           pnpm install --frozen-lockfile
+          pnpm build
+      - name: Playwright smoke test
+        working-directory: frontend
+        run: |
           pnpm exec playwright install --with-deps chromium
           pnpm test:e2e
+      - name: Upload test report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            frontend/playwright-report
+            frontend/test-results
+            backend.log
+          retention-days: 7
