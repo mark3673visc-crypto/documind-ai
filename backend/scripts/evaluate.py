@@ -36,7 +36,27 @@ from app.db.session import run_migrations, session_factory  # noqa: E402
 from app.services.demo import create_sample_document  # noqa: E402
 from app.services.ingestion import ingest_document  # noqa: E402
 from app.services.llm import answer_question  # noqa: E402
-from app.services.providers import get_provider  # noqa: E402
+from app.services.providers import ProviderError, get_provider  # noqa: E402
+
+# Free-tier models allow ~15 generation requests/minute; pace questions to stay below it.
+PAUSE_SECONDS = float(
+    os.environ.get(
+        "EVAL_PAUSE_SECONDS", "0" if "mock" in os.environ.get("AI_PROVIDER", "") else "5"
+    )
+)
+
+
+def with_quota_retry(fn, attempts: int = 4):
+    for attempt in range(attempts):
+        try:
+            return fn()
+        except ProviderError as exc:
+            if not exc.quota or attempt == attempts - 1:
+                raise
+            time.sleep(30)
+    raise AssertionError("unreachable")
+
+
 from app.services.retrieval import retrieve  # noqa: E402
 
 
@@ -65,11 +85,14 @@ def main() -> None:
 
         rows = []
         for item in dataset:
-            started = time.perf_counter()
-            query = provider.embed([item["question"]], task="query")[0]
+            time.sleep(PAUSE_SECONDS)
+            query = with_quota_retry(lambda q=item["question"]: provider.embed([q], task="query"))[
+                0
+            ]
             retrieved = retrieve(db, [document.id], query)
-            answer, insufficient, citations = answer_question(
-                db, provider, [document.id], item["question"]
+            started = time.perf_counter()
+            answer, insufficient, citations = with_quota_retry(
+                lambda q=item["question"]: answer_question(db, provider, [document.id], q)
             )
             latency = time.perf_counter() - started
             expected = set(item["expected_pages"])

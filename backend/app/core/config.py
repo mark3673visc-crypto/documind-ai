@@ -3,9 +3,10 @@
 from enum import StrEnum
 from functools import lru_cache
 from pathlib import Path
+from typing import Annotated
 
 from pydantic import Field, field_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 BACKEND_DIR = Path(__file__).resolve().parents[2]
 REPO_DIR = BACKEND_DIR.parent
@@ -54,7 +55,8 @@ class Settings(BaseSettings):
     ai_timeout_seconds: float = 60.0
     daily_ai_request_limit: int = 300
 
-    cors_origins: list[str] = ["http://localhost:3000"]
+    # NoDecode: accept a plain comma-separated value instead of JSON.
+    cors_origins: Annotated[list[str], NoDecode] = ["http://localhost:3000"]
 
     @field_validator("ai_provider", mode="before")
     @classmethod

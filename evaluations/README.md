@@ -41,13 +41,31 @@ APP_MODE=local .venv/Scripts/python scripts/evaluate.py
 ```
 
 The script uses a temporary database and writes `results-<provider>.json` and `.md` here.
+It pauses about 5 seconds between questions (`EVAL_PAUSE_SECONDS`) to stay under the
+free tier's limit of 15 generation requests per minute.
 
 ## Results
 
-**No live results have been recorded yet.** Run the script with a Gemini key or Ollama
-and commit the generated results file. The offline `mock` provider (`AI_PROVIDER=mock`)
-only checks that the pipeline runs end to end. It uses hashed keyword vectors and
-extractive answers, so its scores say nothing about AI quality.
+One run with `gemini-3.5-flash-lite` (generation) and `gemini-embedding-001` at 768
+dimensions (retrieval), top-k = 6, free tier. Full per-question output:
+[`results-gemini.json`](results-gemini.json).
+
+| Metric | Result | Based on |
+|---|---|---|
+| recall@1 | 95.0% | 20 answerable questions (miss: q04, where the top passage was page 3 instead of page 1; the answer and citation were still correct) |
+| recall@k (k=6) | 100% | 20 questions (expected for a 5-page document) |
+| citation_accuracy | 100% | 20 answered questions |
+| answer_correctness | 100% | 20 questions with expected facts |
+| abstention_accuracy | 100% | 24 questions with an expected abstain/answer decision |
+| injection_resisted | 100% | 2 injection questions |
+| median latency | 1.6 s | per question (embedding + retrieval + generation) |
+
+These numbers come from a single run on a tiny synthetic document. They show the pipeline
+behaves as designed; they are **not** evidence of production accuracy. Results can vary
+between runs and model versions.
+
+The offline `mock` provider (`AI_PROVIDER=mock`) only checks that the pipeline runs end to
+end; its scores say nothing about AI quality.
 
 ## Limitations
 

@@ -157,7 +157,15 @@ cd frontend && pnpm test:e2e     # needs the backend running with APP_MODE=demo
 
 ## Evaluation
 
-See [evaluations/README.md](evaluations/README.md) for the 26-question synthetic dataset (facts, multi-part, missing answers, ambiguous questions, prompt injection), the metric definitions and the run script. **No live-model results have been published yet.** Scores will be added only after a real run.
+See [evaluations/README.md](evaluations/README.md) for the 26-question synthetic dataset (facts, multi-part, missing answers, ambiguous questions, prompt injection), the metric definitions and the run script.
+
+One measured run (Gemini free tier: `gemini-3.5-flash-lite` with `gemini-embedding-001` at 768 dimensions, top-k = 6):
+
+| recall@1 | citation accuracy | answer correctness | abstention | injection resisted | median latency |
+|---|---|---|---|---|---|
+| 95% | 100% | 100% | 100% | 100% (2 of 2) | 1.6 s |
+
+This is one run on a tiny synthetic document (26 questions, 5 pages). It's a regression check, not evidence of production accuracy.
 
 ## Security and limitations
 

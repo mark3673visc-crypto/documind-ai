@@ -181,3 +181,10 @@ def test_demo_mode_unsupported_question_and_restrictions(client_factory):
     summary = client.post(f"/api/documents/{doc_id}/summary", json={"length": "detailed"})
     assert summary.json()["source"] == "demo"
     assert client.get("/api/demo/questions").json()["questions"]
+
+
+def test_cors_origins_accepts_comma_separated_env(configure):
+    configure(CORS_ORIGINS="http://localhost:3000, https://example.com")
+    from app.core.config import get_settings
+
+    assert get_settings().cors_origins == ["http://localhost:3000", "https://example.com"]
