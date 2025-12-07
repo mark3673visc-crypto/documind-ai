@@ -108,6 +108,8 @@ Open http://localhost:3000. API docs are at http://localhost:8000/docs.
 
 Free-tier content may be used by Google to improve its products. **Don't upload confidential or personal documents.**
 
+Free-tier rate limits are low (for example 15 generation requests per minute). Background work (indexing a large PDF, summarizing many pages) waits out the limit and continues; a 90-page PDF takes about 2 minutes to index. Chat answers fail fast with a clear "try again" message instead of making you wait.
+
 ### Local mode (Ollama, no external API)
 
 ```bash

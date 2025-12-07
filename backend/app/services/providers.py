@@ -27,11 +27,19 @@ EmbedTask = Literal["document", "query"]
 class ProviderError(Exception):
     """A client-safe provider failure (never contains raw provider responses)."""
 
-    def __init__(self, message: str, *, transient: bool = False, quota: bool = False) -> None:
+    def __init__(
+        self,
+        message: str,
+        *,
+        transient: bool = False,
+        quota: bool = False,
+        retry_after: float | None = None,
+    ) -> None:
         super().__init__(message)
         self.message = message
         self.transient = transient
         self.quota = quota
+        self.retry_after = retry_after
 
 
 class AIProvider(Protocol):
@@ -41,7 +49,9 @@ class AIProvider(Protocol):
 
     def embed(self, texts: list[str], task: EmbedTask) -> list[list[float]]: ...
 
-    def generate_json(self, system: str, prompt: str, schema: type[T]) -> T: ...
+    def generate_json(
+        self, system: str, prompt: str, schema: type[T], patient: bool = False
+    ) -> T: ...
 
 
 def l2_normalize(vector: list[float]) -> list[float]:
@@ -49,18 +59,41 @@ def l2_normalize(vector: list[float]) -> list[float]:
     return [v / norm for v in vector] if norm else vector
 
 
-def with_retries(fn: Callable[[], T], attempts: int = 3, base_delay: float = 1.5) -> T:
-    """Retry only transient failures with exponential backoff (bounded)."""
-    for attempt in range(1, attempts + 1):
+MAX_QUOTA_WAIT_SECONDS = 65.0
+
+
+def with_retries(
+    fn: Callable[[], T], attempts: int = 3, base_delay: float = 1.5, quota_attempts: int = 0
+) -> T:
+    """Retry transient failures with exponential backoff (bounded).
+
+    Rate-limit (quota) errors get `quota_attempts` extra retries that wait for the
+    provider's suggested delay. Use this only for background work such as ingestion,
+    never while a user is waiting for a chat answer.
+    """
+    attempt = 0
+    quota_retries = 0
+    while True:
+        attempt += 1
         try:
             return fn()
         except ProviderError as exc:
-            if not exc.transient or attempt == attempts:
+            if exc.quota and quota_retries < quota_attempts:
+                quota_retries += 1
+                delay = min(exc.retry_after or 30.0, MAX_QUOTA_WAIT_SECONDS) + 1.0
+                logger.warning("Provider rate limit reached, waiting %.0fs", delay)
+                time.sleep(delay)
+                continue
+            if not exc.transient or attempt >= attempts:
                 raise
             delay = base_delay * 2 ** (attempt - 1)
             logger.warning("Transient provider error, retrying in %.1fs", delay)
             time.sleep(delay)
-    raise AssertionError("unreachable")
+
+
+def _retry_after_seconds(text: str) -> float | None:
+    match = re.search(r"retryDelay['\"]?\s*:\s*['\"]?(\d+(?:\.\d+)?)s", text)
+    return float(match.group(1)) if match else None
 
 
 def _check_dimensions(vectors: list[list[float]]) -> list[list[float]]:
@@ -79,7 +112,8 @@ def _check_dimensions(vectors: list[list[float]]) -> list[list[float]]:
 
 class GeminiProvider:
     name = "gemini"
-    BATCH = 100
+    # Small batches keep each request well under free-tier tokens-per-minute limits.
+    BATCH = 20
 
     def __init__(self) -> None:
         from google import genai
@@ -97,7 +131,7 @@ class GeminiProvider:
         self.embedding_model = settings.resolved_embedding_model
         self._dimensions = settings.embedding_dimensions
 
-    def _call(self, fn: Callable[[], T]) -> T:
+    def _call(self, fn: Callable[[], T], quota_attempts: int = 0) -> T:
         from google.genai import errors
 
         def wrapped() -> T:
@@ -111,6 +145,7 @@ class GeminiProvider:
                         "or use the sample demo.",
                         transient=True,
                         quota=True,
+                        retry_after=_retry_after_seconds(str(exc)),
                     ) from exc
                 if code >= 500:
                     raise ProviderError(
@@ -121,7 +156,7 @@ class GeminiProvider:
             except httpx.TimeoutException as exc:
                 raise ProviderError("The AI provider timed out.", transient=True) from exc
 
-        return with_retries(wrapped)
+        return with_retries(wrapped, quota_attempts=quota_attempts)
 
     def embed(self, texts: list[str], task: EmbedTask) -> list[list[float]]:
         task_type = "RETRIEVAL_DOCUMENT" if task == "document" else "RETRIEVAL_QUERY"
@@ -135,13 +170,16 @@ class GeminiProvider:
                     config=self._types.EmbedContentConfig(
                         task_type=task_type, output_dimensionality=self._dimensions
                     ),
-                )
+                ),
+                # Document ingestion runs in the background, so it can wait out
+                # per-minute limits; query embedding (user waiting) fails fast.
+                quota_attempts=8 if task == "document" else 0,
             )
             # Truncated Gemini embeddings must be re-normalized for cosine similarity.
             vectors.extend(l2_normalize(list(e.values or [])) for e in result.embeddings or [])
         return _check_dimensions(vectors)
 
-    def generate_json(self, system: str, prompt: str, schema: type[T]) -> T:
+    def generate_json(self, system: str, prompt: str, schema: type[T], patient: bool = False) -> T:
         response = self._call(
             lambda: self._client.models.generate_content(
                 model=self.llm_model,
@@ -153,7 +191,8 @@ class GeminiProvider:
                     response_mime_type="application/json",
                     response_schema=schema,
                 ),
-            )
+            ),
+            quota_attempts=4 if patient else 0,
         )
         return _parse_json(response.text or "", schema)
 
@@ -204,7 +243,7 @@ class OllamaProvider:
             vectors.extend(l2_normalize(v) for v in data.get("embeddings", []))
         return _check_dimensions(vectors)
 
-    def generate_json(self, system: str, prompt: str, schema: type[T]) -> T:
+    def generate_json(self, system: str, prompt: str, schema: type[T], patient: bool = False) -> T:
         data = self._post(
             "/api/chat",
             {
@@ -248,7 +287,7 @@ class MockProvider:
             vectors.append(l2_normalize(vector))
         return vectors
 
-    def generate_json(self, system: str, prompt: str, schema: type[T]) -> T:
+    def generate_json(self, system: str, prompt: str, schema: type[T], patient: bool = False) -> T:
         sources = re.findall(r'<source id="(S\d+)"[^>]*>\n(.*?)\n</source>', prompt, re.S)
         fields = schema.model_fields
         if "cited_source_ids" in fields:

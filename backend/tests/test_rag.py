@@ -100,7 +100,7 @@ class _FakeProvider(MockProvider):
         self.scripted = (answer, cited, insufficient)
         self.last_prompt = ""
 
-    def generate_json(self, system: str, prompt: str, schema: type[BaseModel]):
+    def generate_json(self, system: str, prompt: str, schema: type[BaseModel], patient=False):
         self.last_prompt = prompt
         answer, cited, insufficient = self.scripted
         return schema(answer=answer, cited_source_ids=cited, insufficient_evidence=insufficient)

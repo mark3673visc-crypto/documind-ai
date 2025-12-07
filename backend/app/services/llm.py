@@ -168,7 +168,10 @@ def summarize_document(
 
     if len(sections) == 1:
         result = provider.generate_json(
-            SUMMARY_SYSTEM_PROMPT, f"{style}\n\nDOCUMENT\n{sections[0]}", SummaryOutput
+            SUMMARY_SYSTEM_PROMPT,
+            f"{style}\n\nDOCUMENT\n{sections[0]}",
+            SummaryOutput,
+            patient=True,
         )
         return result.summary.strip(), len(pages)
 
@@ -177,6 +180,7 @@ def summarize_document(
             SUMMARY_SYSTEM_PROMPT,
             f"Summarize this section of a longer document in 4-8 sentences.\n\nDOCUMENT\n{section}",
             SummaryOutput,
+            patient=True,
         ).summary
         for section in sections
     ]
@@ -186,5 +190,6 @@ def summarize_document(
         f"These are summaries of consecutive sections of one document. {style}\n\n"
         f"DOCUMENT\n{combined}",
         SummaryOutput,
+        patient=True,
     )
     return result.summary.strip(), len(pages)
